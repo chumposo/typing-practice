@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auto Type — Touch Typing Practice</title>
+<style>
+:root{--bg:#0e1014;--panel:#161a21;--panel2:#1d222b;--line:#272d38;--text:#e5e7eb;--dim:#4b5563;--mute:#8b93a1;--accent:#f5b942;--ok:#d7dde5;--bad:#f87171;--badbg:rgba(248,113,113,.16);--good:#4ade80}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,sans-serif;min-height:100vh}
+.wrap{max-width:1060px;margin:0 auto;padding:20px 20px 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.logo{font-weight:700;font-size:21px;letter-spacing:.5px}.logo span{color:var(--accent)}
+.best{color:var(--mute);font-size:13px;margin-left:12px;font-weight:400}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+select,button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer}
+select:hover,button:hover{border-color:#3a4250}
+option,optgroup{background:var(--panel2)}
+#source{max-width:240px}
+button.primary{background:var(--accent);color:#1a1405;border-color:var(--accent);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:none;border-radius:0;color:var(--mute)}
+.seg button.on{background:#2b313c;color:var(--accent)}
+.lbl{color:var(--mute);font-size:13px;margin-left:6px}
+.toggle{display:inline-flex;align-items:center;gap:6px;color:var(--mute);font-size:13px;cursor:pointer;user-select:none}
+.toggle input{accent-color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.stat .k{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:1px}
+.stat .v{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.stat .v.acc{color:var(--accent)}
+.stage{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px 26px 16px}
+.title{color:var(--mute);font-size:13px;margin-bottom:10px}
+#text{position:relative;font-family:Consolas,"Cascadia Mono","Courier New",monospace;font-size:24px;line-height:42px;height:126px;overflow:hidden;color:var(--dim);white-space:pre-wrap;word-break:break-word}
+#text span{position:relative;border-radius:2px}
+#text .c{color:var(--ok)}
+#text .x{color:var(--bad);background:var(--badbg)}
+#text .cur::before{content:"";position:absolute;left:-1px;top:6px;bottom:6px;width:2px;background:var(--accent);animation:blink 1s step-end infinite}
+.typing #text .cur::before{animation:none}
+#text .shake{animation:shk .18s}
+#text .peek{color:#facc15;background:rgba(250,204,21,.18)}
+@keyframes blink{50%{opacity:0}}
+@keyframes shk{25%{left:-2px}75%{left:2px}}
+.progress{height:3px;background:var(--line);border-radius:2px;margin-top:12px;overflow:hidden}
+.progress div{height:100%;width:0;background:var(--accent);transition:width .2s}
+.hint{color:var(--mute);font-size:13px;margin-top:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.hint b{color:var(--accent)}
+kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-size:12px;color:var(--text)}
+.kb{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 10px;user-select:none;overflow-x:auto}
+.row{display:flex;gap:6px;margin-bottom:6px;justify-content:center}
+.key{height:44px;flex:0 0 auto;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#c9ced6;border:1px solid rgba(255,255,255,.05);border-bottom:3px solid rgba(0,0,0,.35);position:relative;transition:transform .05s,box-shadow .1s}
+.key small{position:absolute;top:2px;left:6px;font-size:10px;color:var(--mute)}
+.key.bump::after{content:"";position:absolute;bottom:6px;width:10px;height:2px;border-radius:1px;background:#9aa3b1}
+.key.next{outline:2px solid var(--accent);outline-offset:1px;color:#fff;box-shadow:0 0 16px rgba(245,185,66,.5)}
+.key.press{transform:translateY(2px)}
+.key.press.bad{background:#6b2229!important}
+.f0{background:#2c2338}.f1{background:#20293b}.f2{background:#1c3131}.f3{background:#2a311d}.f4{background:#33291c}.f5{background:#33201f}.f6{background:#2c2135}.f7{background:#1f2c3c}.f8{background:#262a31}
+.legend{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.modal{position:fixed;inset:0;background:rgba(5,6,8,.72);display:none;align-items:center;justify-content:center;z-index:10;padding:20px}
+.modal.show{display:flex}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px;width:min(640px,100%);max-height:90vh;overflow:auto}
+.card h2{margin:0 0 14px;font-size:20px}
+.big{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.big .stat .v{font-size:32px}
+.missed{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}
+.missed span{background:var(--badbg);color:var(--bad);border-radius:6px;padding:4px 10px;font-family:Consolas,monospace}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:500}
+.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+textarea{width:100%;height:200px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:12px;font:15px Consolas,monospace;resize:vertical}
+.sub{color:var(--mute);font-size:13px;margin:4px 0}
+@media(max-width:700px){.stats{grid-template-columns:repeat(3,1fr)}#text{font-size:19px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">Auto<span>Type</span><span class="best" id="best"></span></div>
+    <div class="controls" style="margin:0">
+      <button id="histBtn">History</button>
+      <button id="kbBtn">Hide keyboard</button>
+    </div>
+  </header>
+
+  <div class="controls">
+    <select id="source"></select>
+    <span class="lbl">Time</span>
+    <div class="seg" id="modeSeg">
+      <button data-m="60">1 min</button><button data-m="120">2 min</button><button data-m="300">5 min</button><button data-m="0">Full text</button>
+    </div>
+    <label class="toggle"><input type="checkbox" id="strict"> Stop on error</label>
+    <button id="customBtn">Custom text</button>
+    <button id="labBtn" title="Load the latest data/articles.json from English Reading Lab">Load articles.json</button>
+    <input type="file" id="labFile" accept=".json,application/json" hidden>
+    <button class="primary" id="restart">Restart (Tab)</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="k">WPM</div><div class="v" id="wpmV">0</div></div>
+    <div class="stat"><div class="k">Accuracy</div><div class="v acc" id="accV">100%</div></div>
+    <div class="stat"><div class="k">Errors</div><div class="v" id="errV">0</div></div>
+    <div class="stat"><div class="k">Time</div><div class="v" id="timeV">1:00</div></div>
+    <div class="stat"><div class="k">Characters</div><div class="v" id="chV">0</div></div>
+  </div>
+
+  <div class="stage">
+    <div class="title" id="title"></div>
+    <div id="text"></div>
+    <div class="progress"><div id="prog"></div></div>
+    <div class="hint">
+      <span id="nextHint">Start typing to begin — the timer starts on your first key.</span>
+      <span><kbd>Tab</kbd> / <kbd>Esc</kbd> restart · <kbd>Backspace</kbd> fix mistakes</span>
+    </div>
+  </div>
+
+  <div class="kb" id="kb"></div>
+  <div class="legend" id="legend"></div>
+</div>
+
+<!-- Results -->
+<div class="modal" id="resModal"><div class="card">
+  <h2 id="resTitle">Result</h2>
+  <div class="big">
+    <div class="stat"><div class="k">WPM</div><div class="v" id="rWpm">0</div></div>
+    <div class="stat"><div class="k">Accuracy</div><div class="v acc" id="rAcc">0%</div></div>
+    <div class="stat"><div class="k">Raw WPM</div><div class="v" id="rRaw">0</div></div>
+  </div>
+  <div class="sub" id="rDetail"></div>
+  <div class="sub" style="margin-top:12px">Keys you missed most:</div>
+  <div class="missed" id="rMiss"></div>
+  <div class="actions">
+    <button id="drillBtn">Practice missed keys</button>
+    <button id="againBtn">Same text again</button>
+    <button class="primary" id="newBtn">New text (Enter)</button>
+  </div>
+</div></div>
+
+<!-- History -->
+<div class="modal" id="histModal"><div class="card">
+  <h2>History (last 20)</h2>
+  <div id="histBody"></div>
+  <div class="actions"><button id="clearHist">Clear history</button><button class="primary" data-close>Close</button></div>
+</div></div>
+
+<!-- Custom -->
+<div class="modal" id="customModal"><div class="card">
+  <h2>Custom text</h2>
+  <div class="sub">Paste any English text. Line breaks and extra spaces become single spaces; curly quotes and long dashes are converted to keyboard characters.</div>
+  <textarea id="customTa" placeholder="Paste your text here..."></textarea>
+  <div class="actions"><button data-close>Cancel</button><button class="primary" id="customSave">Use this text</button></div>
+</div></div>
+
+<script src="articles.js"></script>
+<script>
+const PASSAGES=[
+ {t:"The Dog and the Wolf (retold)",l:"Easy",x:"A thin, hungry wolf met a well-fed dog one night. The wolf asked how he stayed so strong and healthy. The dog said that his master gave him food every day, and all he had to do was guard the house. The wolf thought this sounded like a fine life. As they walked together, he noticed a mark around the dog's neck. The dog explained that he was tied with a chain during the day. The wolf stopped at once. He decided that an empty stomach was better than a full one without freedom, and he ran back into the forest."},
+ {t:"The Fox and the Grapes (retold)",l:"Easy",x:"On a hot summer afternoon, a fox walked through an orchard and saw a bunch of ripe grapes hanging from a high branch. He was very thirsty, so he jumped to reach them, but he missed. He stepped back, ran, and jumped again, and again he failed. After many tries he sat down, tired and angry. Then he lifted his nose and said, \"Those grapes are probably sour anyway.\" People often pretend that they never wanted the things they cannot have."},
+ {t:"A Simple Morning",l:"Easy",x:"I wake up at six o'clock every morning. First, I open the window and drink a glass of water. Then I take a quick shower and make a cup of coffee. I like to read the news for ten minutes while I eat breakfast. At seven, I leave home and drive to work. The roads are quiet at that time, so the trip is easy. When I arrive, I check my email and plan the most important tasks for the day."},
+ {t:"Safety on the Factory Floor",l:"Medium",x:"Safety on the factory floor starts with small habits. Before starting a machine, check that every guard is in place and that the area around it is clear. Wear the right protective equipment, including gloves, safety glasses, and hearing protection. Never reach into a moving part to remove a jam; stop the machine, lock it out, and then clear the problem. Report near misses quickly, because each one is a warning that something could go wrong next time. A safe team is a productive team."},
+ {t:"How Corrugated Board Is Made",l:"Medium",x:"Corrugated board is made from layers of paper. The medium is heated and pressed between fluted rolls to form waves, which are called flutes. Starch glue is applied to the tips of the flutes, and a flat liner is pressed onto them to create single-face board. Another liner is added at the double backer, where hot plates dry the glue. The finished board is then slit and cut into sheets of the correct size. The speed of the line depends on the paper grade, the flute type, and the order length."},
+ {t:"A Business Email",l:"Medium",x:"Dear Mr. Kumar, thank you for your quick reply. I have reviewed the samples you sent last week, and our quality team is satisfied with the results. However, we would like to discuss the delivery schedule for next month. Could we arrange a short video call on Thursday afternoon? Please let me know which time suits you best. I look forward to working with you on this project. Best regards, Chumpol"},
+ {t:"Pangrams (every letter)",l:"Hard",x:"The quick brown fox jumps over the lazy dog. Sphinx of black quartz, judge my vow. How vexingly quick daft zebras jump! The five boxing wizards jump quickly. Jackdaws love my big sphinx of quartz. Waltz, bad nymph, for quick jigs vex. Amazingly few discotheques provide jukeboxes."},
+ {t:"Numbers and Symbols",l:"Hard",x:"Order #4521 was shipped on 12/07/2026 at 08:45. The total was $1,368.90 (including 7% VAT). Please call +66-2-555-0198 or email sales@example.com before 5:30 p.m. The ratio is 3:2, the size is 120 x 80 cm, and the weight is 15.5 kg; output was up 18% vs. last month! Use [A-Z] and {0-9} only; a+b=c, x*y=z."}
+];
+const WORDS="the be to of and a in that have it for not on with he as you do at this but his by from they we say her she or an will my one all would there their what so up out if about who get which go me when make can like time no just him know take people into year your good some could them see other than then now look only come its over think also back after use two how our work first well way even new want because any these give day most us great between need large under never same another found still learn should world high every near add food own below country plant last school father keep tree start city earth eyes light thought head story saw left few while along might close something seem next hard open example begin life always those both paper together group often run important until children side feet car mile night walk white sea began grow took river four carry state once book hear stop without second later miss idea enough eat face watch far real almost let above girl sometimes mountain cut young talk soon list song being leave family machine quality safety order speed board paper report check level".split(" ");
+const HOME="a as ask add all fall hall lass glad flag dash gash half sash shall flask salad alas has had lad sad dad gas fad lag ash slag lads flags halls asks adds falls".split(" ");
+const TOP="we wet pet pot top toy try tie pie quit quote route write tower power pretty type your out put tip ripe rope pour wire tire pity to two tree rot riot equip pewter typewriter query report yeti".split(" ");
+const FINGERS=["Left pinky","Left ring","Left middle","Left index","Right index","Right middle","Right ring","Right pinky","Thumb"];
+const FCOL=["#2c2338","#20293b","#1c3131","#2a311d","#33291c","#33201f","#2c2135","#1f2c3c","#262a31"];
+const KB=[
+ [["`","~",0],["1","!",0],["2","@",1],["3","#",2],["4","$",3],["5","%",3],["6","^",4],["7","&",4],["8","*",5],["9","(",6],["0",")",7],["-","_",7],["=","+",7],["Backspace","",7,2]],
+ [["Tab","",0,1.5],["q","Q",0],["w","W",1],["e","E",2],["r","R",3],["t","T",3],["y","Y",4],["u","U",4],["i","I",5],["o","O",6],["p","P",7],["[","{",7],["]","}",7],["\\","|",7,1.5]],
+ [["Caps","",0,1.8],["a","A",0],["s","S",1],["d","D",2],["f","F",3],["g","G",3],["h","H",4],["j","J",4],["k","K",5],["l","L",6],[";",":",7],["'","\"",7],["Enter","",7,2.25]],
+ [["Shift","",0,2.4,"ShiftL"],["z","Z",0],["x","X",1],["c","C",2],["v","V",3],["b","B",3],["n","N",4],["m","M",4],[",","<",5],[".",">",6],["/","?",7],["Shift","",7,2.65,"ShiftR"]],
+ [["Space","",8,7," "]]
+];
+
+const $=s=>document.querySelector(s);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let mode=store.get("at_mode",60), source=store.get("at_source","lab"), strict=store.get("at_strict",false);
+let customText=store.get("at_custom",""), missDrill="", S={}, charMap={}, keyEls={}, nextEls=[];
+
+/* ---------- text sources ---------- */
+const rand=a=>a[Math.floor(Math.random()*a.length)];
+const randWords=(list,n)=>Array.from({length:n},()=>rand(list)).join(" ");
+function numDrill(n){const g=[()=>Math.floor(Math.random()*1000),()=>"$"+(Math.random()*100).toFixed(2),()=>"("+Math.floor(Math.random()*10)+")",()=>"#"+Math.floor(Math.random()*99),()=>Math.floor(Math.random()*12+1)+":"+String(Math.floor(Math.random()*60)).padStart(2,"0"),()=>Math.floor(Math.random()*100)+"%",()=>rand(["a+b","x-y","2*3","8/4","a=b","5^2","x&y","@home","!!","1,250","3.14","~7","_id","a<b","c>d","[x]","{y}","a|b"])];return Array.from({length:n},()=>rand(g)()).join(" ")}
+/* ---------- English Reading Lab articles ---------- */
+const TYPE_NAME={news:"News",academic:"Academic",ielts:"IELTS"};
+function compactLab(a){return (Array.isArray(a)?a:[]).filter(x=>x&&x.paragraphs).map(x=>({id:x.id,d:x.date||"",type:x.type||"",t:x.title||"",p:x.paragraphs.map(p=>p.text).filter(Boolean)}))}
+function labArticles(){
+  const fromJs=Array.isArray(window.ENG_ARTICLES_RAW)?compactLab(window.ENG_ARTICLES_RAW):(Array.isArray(window.ENG_ARTICLES)?window.ENG_ARTICLES:[]);
+  const fromLs=store.get("at_lab",[]);
+  const newest=l=>l.reduce((m,x)=>x.d>m?x.d:m,"");
+  // use whichever copy is newer (or bigger)
+  if(newest(fromLs)>newest(fromJs)||(newest(fromLs)===newest(fromJs)&&fromLs.length>fromJs.length))return fromLs;
+  return fromJs;
+}
+let lastLabId=null;
+function pickLab(){
+  const all=labArticles();if(!all.length)return null;
+  let pool=all;
+  if(source==="lab-latest"){const a=[...all].sort((x,y)=>x.d<y.d?1:-1)[0];return {t:labTitle(a),x:a.p.join(" ")}}
+  const ty=source.split("-")[1];
+  if(["news","academic","ielts"].includes(ty))pool=all.filter(a=>a.type===ty);
+  if(!pool.length)pool=all;
+  let a=rand(pool);if(pool.length>1)while(a.id===lastLabId)a=rand(pool);
+  lastLabId=a.id;
+  if(source==="lab-para"){const i=Math.floor(Math.random()*a.p.length);return {t:labTitle(a)+" · paragraph "+(i+1),x:a.p[i]}}
+  return {t:labTitle(a),x:a.p.join(" ")};
+}
+function labTitle(a){return "English Lab · "+(TYPE_NAME[a.type]||a.type)+" · "+a.d+" — "+a.t}
+function labInfo(){const l=labArticles();if(!l.length)return "no articles loaded";return l.length+" articles, latest "+l.reduce((m,x)=>x.d>m?x.d:m,"")}
+
+function clean(t){return t.replace(/°C/g," degrees C").replace(/°/g," degrees").replace(/[‘’ʼ]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,"-").replace(/…/g,"...").replace(/[^\x20-\x7E\s]/g,"").replace(/\s+/g," ").trim()}
+function getText(){
+  const n=mode?300:50;
+  if(source.startsWith("lab")){const r=pickLab();if(r)return r;return {t:"English Lab",x:"No English Lab articles found. Put articles.js next to this file, or click Load articles.json."}}
+  if(source[0]==="p")return {t:PASSAGES[+source.slice(1)].t, x:PASSAGES[+source.slice(1)].x};
+  if(source==="words")return {t:"Common English words",x:randWords(WORDS,n)};
+  if(source==="home")return {t:"Home row drill (a s d f g h j k l)",x:randWords(HOME,n)};
+  if(source==="top")return {t:"Top row drill (q w e r t y u i o p)",x:randWords(TOP,n)};
+  if(source==="num")return {t:"Numbers & symbols drill",x:numDrill(n)};
+  if(source==="miss")return {t:"Missed keys drill",x:missDrill||randWords(WORDS,n)};
+  return {t:"Custom text",x:customText||"Click Custom text to paste your own text."};
+}
+function buildSource(){
+  const sel=$("#source");
+  let h=`<optgroup label="English Reading Lab (${labInfo()})"><option value="lab">Random article (all types)</option><option value="lab-news">Random News article</option><option value="lab-academic">Random Academic article</option><option value="lab-ielts">Random IELTS essay</option><option value="lab-para">Random paragraph (short)</option><option value="lab-latest">Latest article</option></optgroup>`;
+  h+='<optgroup label="Stories & texts">'+PASSAGES.map((p,i)=>`<option value="p${i}">${p.t} — ${p.l}</option>`).join("")+"</optgroup>";
+  h+='<optgroup label="Drills"><option value="words">Common words</option><option value="home">Home row</option><option value="top">Top row</option><option value="num">Numbers & symbols</option><option value="miss">Missed keys (from last test)</option></optgroup>';
+  h+='<optgroup label="Your own"><option value="custom">Custom text</option></optgroup>';
+  sel.innerHTML=h;sel.value=source;
+}
+
+/* ---------- keyboard ---------- */
+function buildKb(){
+  const kb=$("#kb");kb.innerHTML="";const U=44,G=6;
+  KB.forEach(r=>{const row=document.createElement("div");row.className="row";
+    r.forEach(([k,sh,f,w=1,id])=>{const el=document.createElement("div");el.className="key f"+f;el.style.width=(w*U+(w-1)*G)+"px";
+      const isLetter=/^[a-z]$/.test(k);
+      if(k.length===1&&!isLetter){el.innerHTML=`<small>${esc(sh)}</small>${esc(k)}`}else el.textContent=isLetter?k.toUpperCase():(k==="Space"?"":k);
+      if(k==="f"||k==="j")el.classList.add("bump");
+      row.appendChild(el);const key=id||k;keyEls[key]=el;
+      if(k.length===1||key===" "){charMap[key===" "?" ":k]={el,f,shift:false};if(sh)charMap[sh]={el,f,shift:true}}
+    });kb.appendChild(row)});
+  $("#legend").innerHTML=FINGERS.map((n,i)=>`<span><i style="background:${FCOL[i]};border:1px solid #3a4250"></i>${n}</span>`).join("");
+}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function highlightNext(){
+  nextEls.forEach(e=>e.classList.remove("next"));nextEls=[];
+  const ch=S.chars[S.pos];const hint=$("#nextHint");
+  if(ch==null||S.done){hint.textContent="Done!";return}
+  const info=charMap[ch];
+  if(!info){hint.innerHTML="Next: <b>"+esc(ch)+"</b>";return}
+  nextEls.push(info.el);
+  let txt=FINGERS[info.f];
+  if(info.shift){const sh=info.f<4?keyEls.ShiftR:keyEls.ShiftL;nextEls.push(sh);txt+=" + "+(info.f<4?"Right":"Left")+" Shift"}
+  nextEls.forEach(e=>e.classList.add("next"));
+  hint.innerHTML=(S.started?"":"Start typing — the timer starts on your first key. ")+"Next: <b>"+(ch===" "?"Space":esc(ch))+"</b> · "+txt;
+}
+function flashKey(k,ok){const i=charMap[k];if(!i)return;const el=i.el;el.classList.add("press");if(!ok)el.classList.add("bad");setTimeout(()=>el.classList.remove("press","bad"),130)}
+
+/* ---------- run ---------- */
+function reset(same){
+  clearInterval(S.timer);if(S.peekT)Object.values(S.peekT).forEach(clearTimeout);
+  const g=(same&&S.raw)?S.raw:getText();const chars=Array.from(clean(g.x));
+  S={chars,pos:0,typed:[],started:false,done:false,start:0,timer:null,keys:0,okKeys:0,errors:0,miss:{},title:g.t,raw:g};
+  const box=$("#text");box.innerHTML="";const fr=document.createDocumentFragment();
+  chars.forEach(c=>{const s=document.createElement("span");s.textContent=c;fr.appendChild(s)});
+  box.appendChild(fr);S.spans=box.children;box.scrollTop=0;
+  $("#title").textContent=g.t+(mode?" · "+(mode/60)+" min":" · full text");
+  document.body.classList.remove("typing");
+  paint(0);updateStats();highlightNext();$("#prog").style.width="0";
+  $("#timeV").textContent=mode?fmt(mode):"0:00";
+}
+/* show the wrong key you actually typed (yellow) for PEEK_MS, then go back to the expected char */
+const PEEK_MS=1000;
+function unpeek(i){const s=S.spans[i];if(S.peekT&&S.peekT[i]){clearTimeout(S.peekT[i]);delete S.peekT[i]}if(s){s.textContent=S.chars[i];s.classList.remove("peek")}}
+function peek(i,key){const s=S.spans[i];if(!s)return;S.peekT=S.peekT||{};if(S.peekT[i])clearTimeout(S.peekT[i]);
+  s.textContent=key===" "?"·":key;s.classList.add("peek");
+  S.peekT[i]=setTimeout(()=>{delete S.peekT[i];s.textContent=S.chars[i];s.classList.remove("peek")},PEEK_MS)}
+function paint(i){const s=S.spans[i];if(!s)return;if(S.peekT&&S.peekT[i])unpeek(i);let c="";if(i<S.pos)c=S.typed[i]===S.chars[i]?"c":"x";if(i===S.pos)c+=" cur";s.className=c.trim()}
+function fmt(sec){sec=Math.max(0,Math.round(sec));return Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0")}
+function elapsed(){return S.started?(performance.now()-S.start)/1000:0}
+function calc(){
+  let correct=0;for(let i=0;i<S.pos;i++)if(S.typed[i]===S.chars[i])correct++;
+  const sec=Math.max(elapsed(),1),min=sec/60;
+  return {wpm:Math.round(correct/5/min),raw:Math.round(S.pos/5/min),acc:S.keys?Math.round(S.okKeys/S.keys*1000)/10:100,correct,sec:elapsed()};
+}
+function updateStats(){
+  const c=calc();
+  $("#wpmV").textContent=S.started?c.wpm:0;$("#accV").textContent=c.acc+"%";
+  $("#errV").textContent=S.errors;$("#chV").textContent=S.pos+" / "+S.chars.length;
+  const e=elapsed();$("#timeV").textContent=mode?fmt(mode-e):fmt(e);
+  const p=mode?Math.min(e/mode,1):S.pos/S.chars.length;$("#prog").style.width=(p*100)+"%";
+}
+function scrollText(){const box=$("#text");const sp=S.spans[Math.min(S.pos,S.chars.length-1)];if(!sp)return;box.scrollTop=Math.max(0,sp.offsetTop-42)}
+function startRun(){S.started=true;S.start=performance.now();document.body.classList.add("typing");
+  S.timer=setInterval(()=>{if(mode&&elapsed()>=mode){finish();return}updateStats()},200)}
+function finish(){
+  if(S.done)return;S.done=true;clearInterval(S.timer);
+  const c=calc();if(mode)c.sec=Math.min(c.sec,mode);
+  const min=Math.max(c.sec,1)/60;c.wpm=Math.round(c.correct/5/min);c.raw=Math.round(S.pos/5/min);
+  updateStats();highlightNext();
+  $("#rWpm").textContent=c.wpm;$("#rAcc").textContent=c.acc+"%";$("#rRaw").textContent=c.raw;
+  $("#resTitle").textContent=S.title;
+  $("#rDetail").textContent=`Time ${fmt(c.sec)} · ${S.pos} characters typed · ${c.correct} correct · ${S.errors} errors`;
+  const miss=Object.entries(S.miss).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  $("#rMiss").innerHTML=miss.length?miss.map(([k,n])=>`<span>${k===" "?"space":esc(k)} ×${n}</span>`).join(""):'<span style="background:rgba(74,222,128,.12);color:var(--good)">No mistakes — excellent!</span>';
+  $("#drillBtn").style.display=miss.length?"":"none";
+  S.missKeys=miss.map(m=>m[0]);
+  if(S.pos>0){const h=store.get("at_hist",[]);h.unshift({d:new Date().toLocaleString(),wpm:c.wpm,acc:c.acc,err:S.errors,t:S.title,m:mode?(mode/60)+" min":"full"});store.set("at_hist",h.slice(0,20));showBest()}
+  $("#resModal").classList.add("show");
+}
+function buildMissDrill(keys){
+  const letters=keys.filter(k=>/[a-z]/i.test(k)).map(k=>k.toLowerCase());
+  const others=keys.filter(k=>!/[a-z ]/i.test(k));
+  let pool=WORDS.filter(w=>letters.some(l=>w.includes(l)));if(pool.length<10)pool=WORDS;
+  const out=[];for(let i=0;i<(mode?250:45);i++){let w=rand(pool);if(others.length&&Math.random()<.3)w=Math.random()<.5?w+rand(others):rand(others)+w;out.push(w)}
+  return out.join(" ");
+}
+function showBest(){const h=store.get("at_hist",[]);$("#best").textContent=h.length?"Best: "+Math.max(...h.map(x=>x.wpm))+" WPM":""}
+
+/* ---------- input ---------- */
+function anyModal(){return document.querySelector(".modal.show")}
+window.addEventListener("keydown",e=>{
+  const m=anyModal();
+  if(m){
+    if(m.id==="customModal"){if(e.key==="Escape")m.classList.remove("show");return}
+    if(e.key==="Escape"||e.key==="Enter"||e.key==="Tab"){e.preventDefault();m.classList.remove("show");if(m.id==="resModal")reset(e.key==="Escape")}
+    return;
+  }
+  const tag=(document.activeElement||{}).tagName;if(tag==="SELECT"||tag==="TEXTAREA"||tag==="INPUT"){if(e.key!=="Tab")return;document.activeElement.blur()}
+  if(e.key==="Tab"||e.key==="Escape"){e.preventDefault();reset();return}
+  if(S.done||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==="Backspace"){e.preventDefault();if(S.pos>0){S.pos--;S.typed.pop();paint(S.pos);paint(S.pos+1);scrollText();highlightNext();updateStats()}return}
+  if(e.key.length!==1)return;
+  e.preventDefault();
+  if(!S.started)startRun();
+  const exp=S.chars[S.pos],ok=e.key===exp;
+  S.keys++;flashKey(e.key,ok);
+  if(ok)S.okKeys++;else{S.errors++;S.miss[exp]=(S.miss[exp]||0)+1;
+    if(strict){const sp=S.spans[S.pos];peek(S.pos,e.key);sp.classList.add("shake");setTimeout(()=>sp.classList.remove("shake"),180);updateStats();return}}
+  S.typed.push(e.key);S.pos++;paint(S.pos-1);paint(S.pos);if(!ok)peek(S.pos-1,e.key);scrollText();highlightNext();updateStats();
+  if(S.pos>=S.chars.length)finish();
+});
+
+/* ---------- controls ---------- */
+function setMode(m){mode=m;store.set("at_mode",m);document.querySelectorAll("#modeSeg button").forEach(b=>b.classList.toggle("on",+b.dataset.m===m))}
+document.querySelectorAll("#modeSeg button").forEach(b=>b.onclick=()=>{setMode(+b.dataset.m);b.blur();reset()});
+$("#source").onchange=e=>{source=e.target.value;store.set("at_source",source);if(source==="custom"&&!customText)openCustom();e.target.blur();reset()};
+$("#strict").checked=strict;$("#strict").onchange=e=>{strict=e.target.checked;store.set("at_strict",strict);e.target.blur()};
+$("#restart").onclick=e=>{e.target.blur();reset()};
+$("#againBtn").onclick=()=>{$("#resModal").classList.remove("show");reset(true)};
+$("#newBtn").onclick=()=>{$("#resModal").classList.remove("show");reset()};
+$("#labBtn").onclick=e=>{e.target.blur();$("#labFile").click()};
+$("#labFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const l=compactLab(JSON.parse(r.result));if(!l.length)throw new Error("no articles");store.set("at_lab",l);
+    source="lab";store.set("at_source",source);buildSource();reset();alert("Loaded "+l.length+" English Lab articles ("+labInfo()+").")}
+    catch(err){alert("Could not read this file. Please choose data/articles.json from English Reading Lab.")}
+    e.target.value=""};
+  r.readAsText(f,"utf-8")};
+$("#drillBtn").onclick=()=>{missDrill=buildMissDrill(S.missKeys||[]);source="miss";$("#source").value="miss";$("#resModal").classList.remove("show");reset()};
+function openCustom(){$("#customTa").value=customText;$("#customModal").classList.add("show");setTimeout(()=>$("#customTa").focus(),50)}
+$("#customBtn").onclick=e=>{e.target.blur();openCustom()};
+$("#customSave").onclick=()=>{const v=clean($("#customTa").value);if(!v)return;customText=v;store.set("at_custom",v);source="custom";store.set("at_source",source);$("#source").value="custom";$("#customModal").classList.remove("show");reset()};
+$("#histBtn").onclick=e=>{e.target.blur();const h=store.get("at_hist",[]);
+  $("#histBody").innerHTML=h.length?"<table><tr><th>Date</th><th>Text</th><th>Mode</th><th>WPM</th><th>Acc</th><th>Err</th></tr>"+h.map(r=>`<tr><td>${esc(r.d)}</td><td>${esc(r.t)}</td><td>${r.m}</td><td><b>${r.wpm}</b></td><td>${r.acc}%</td><td>${r.err}</td></tr>`).join("")+"</table>":'<div class="sub">No results yet.</div>';
+  $("#histModal").classList.add("show")};
+$("#clearHist").onclick=()=>{store.set("at_hist",[]);$("#histBody").innerHTML='<div class="sub">No results yet.</div>';showBest()};
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest(".modal").classList.remove("show"));
+let kbShown=store.get("at_kb",true);
+function applyKb(){$("#kb").style.display=$("#legend").style.display=kbShown?"":"none";$("#kbBtn").textContent=kbShown?"Hide keyboard":"Show keyboard"}
+$("#kbBtn").onclick=e=>{e.target.blur();kbShown=!kbShown;store.set("at_kb",kbShown);applyKb()};
+
+buildSource();buildKb();setMode(mode);applyKb();showBest();reset();
+</script>
+</body>
+</html>
