@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auto Type — Touch Typing Practice (English / ไทย)</title>
+<style>
+:root{--bg:#0e1014;--panel:#161a21;--panel2:#1d222b;--line:#272d38;--text:#e5e7eb;--dim:#4b5563;--mute:#8b93a1;--accent:#f5b942;--ok:#d7dde5;--bad:#f87171;--badbg:rgba(248,113,113,.16);--warn:#facc15;--warnbg:rgba(250,204,21,.18);--good:#4ade80}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI","Leelawadee UI",Tahoma,system-ui,sans-serif;min-height:100vh}
+.wrap{max-width:1060px;margin:0 auto;padding:18px 20px 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.logo{font-weight:700;font-size:21px;letter-spacing:.5px}.logo span{color:var(--accent)}
+.best{color:var(--mute);font-size:13px;margin-left:12px;font-weight:400}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+select,button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer}
+select:hover,button:hover{border-color:#3a4250}
+option,optgroup{background:var(--panel2)}
+#source{max-width:260px}
+button.primary{background:var(--accent);color:#1a1405;border-color:var(--accent);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:none;border-radius:0;color:var(--mute)}
+.seg button.on{background:#2b313c;color:var(--accent)}
+/* big language switch */
+.lang{display:inline-flex;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.lang button{border:none;border-radius:0;padding:10px 22px;font-size:16px;font-weight:600;color:var(--mute);background:var(--panel)}
+.lang button.on{background:var(--accent);color:#1a1405}
+/* tabs (Thai only) */
+.tabs{display:flex;gap:4px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+.tabs button{border:none;border-bottom:3px solid transparent;border-radius:0;background:none;padding:10px 18px;font-size:15px;color:var(--mute)}
+.tabs button.on{color:var(--text);border-bottom-color:var(--accent)}
+.lbl{color:var(--mute);font-size:13px;margin-left:6px}
+.toggle{display:inline-flex;align-items:center;gap:6px;color:var(--mute);font-size:13px;cursor:pointer;user-select:none}
+.toggle input{accent-color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.stat .k{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:1px}
+.stat .v{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.stat .v.acc{color:var(--accent)}
+.stage{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px 26px 16px}
+.title{color:var(--mute);font-size:13px;margin-bottom:10px}
+#text{position:relative;font-family:Consolas,"Cascadia Mono","Courier New",monospace;font-size:24px;line-height:42px;height:126px;overflow:hidden;color:var(--dim);white-space:pre-wrap;word-break:break-word}
+body.th #text{font-family:"Leelawadee UI","Leelawadee","Noto Sans Thai",Tahoma,sans-serif;font-size:28px;line-height:54px;height:162px;word-break:normal;overflow-wrap:anywhere}
+#text span{position:relative;border-radius:2px}
+#text .c{color:var(--ok)}
+#text .x{color:var(--warn);background:var(--warnbg)}
+#text .peek{color:var(--bad);background:var(--badbg)}
+#text .mid{box-shadow:inset 0 -3px 0 var(--accent)}
+#text .cur::before{content:"";position:absolute;left:-1px;top:6px;bottom:6px;width:2px;background:var(--accent);animation:blink 1s step-end infinite}
+.typing #text .cur::before{animation:none}
+#text .shake{animation:shk .18s}
+@keyframes blink{50%{opacity:0}}
+@keyframes shk{25%{left:-2px}75%{left:2px}}
+.progress{height:3px;background:var(--line);border-radius:2px;margin-top:12px;overflow:hidden}
+.progress div{height:100%;width:0;background:var(--accent);transition:width .2s}
+.hint{color:var(--mute);font-size:13px;margin-top:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.hint b{color:var(--accent);font-size:15px}
+.warnline{color:var(--warn);font-size:13px;margin-top:6px;display:none}
+kbd{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-size:12px;color:var(--text)}
+/* lessons */
+#lessonPanel{display:none;margin-bottom:14px}
+.lessons{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.lesson{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 11px;cursor:pointer;text-align:left;font-size:13px;color:var(--text);display:block;width:100%}
+.lesson .n{color:var(--mute);font-size:11px}
+.lesson .tt{font-weight:600;margin:2px 0}
+.lesson .ks{color:var(--accent);font-size:15px;letter-spacing:2px;font-family:"Leelawadee UI",Tahoma,sans-serif}
+.lesson .st{font-size:11px;color:var(--mute);margin-top:3px}
+.lesson.done .st{color:var(--good)}
+.lesson.cur{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.lesson.locked{opacity:.4;cursor:not-allowed}
+.lessonHelp{color:var(--mute);font-size:13px;margin:0 0 10px}
+/* keyboard */
+.kb{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 10px;user-select:none;overflow-x:auto}
+.row{display:flex;gap:6px;margin-bottom:6px;justify-content:center}
+.key{height:46px;flex:0 0 auto;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#c9ced6;border:1px solid rgba(255,255,255,.05);border-bottom:3px solid rgba(0,0,0,.35);position:relative;transition:transform .05s,box-shadow .1s}
+body.th .key{font-family:"Leelawadee UI",Tahoma,sans-serif;font-size:17px}
+.key small{position:absolute;top:2px;left:6px;font-size:10px;color:var(--mute)}
+body.th .key small{font-size:12px;left:5px;top:0}
+.key.bump::after{content:"";position:absolute;bottom:6px;width:10px;height:2px;border-radius:1px;background:#9aa3b1}
+.key.newkey{box-shadow:inset 0 0 0 2px rgba(245,185,66,.45)}
+.key.next{outline:2px solid var(--accent);outline-offset:1px;color:#fff;box-shadow:0 0 16px rgba(245,185,66,.5)}
+.key.press{transform:translateY(2px)}
+.key.press.bad{background:#6b2229!important}
+.f0{background:#2c2338}.f1{background:#20293b}.f2{background:#1c3131}.f3{background:#2a311d}.f4{background:#33291c}.f5{background:#33201f}.f6{background:#2c2135}.f7{background:#1f2c3c}.f8{background:#262a31}
+.legend{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.modal{position:fixed;inset:0;background:rgba(5,6,8,.72);display:none;align-items:center;justify-content:center;z-index:10;padding:20px}
+.modal.show{display:flex}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px;width:min(680px,100%);max-height:90vh;overflow:auto}
+.card h2{margin:0 0 14px;font-size:20px}
+.big{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.big .stat .v{font-size:32px}
+.verdict{border-radius:10px;padding:10px 14px;margin-bottom:12px;font-weight:600;display:none}
+.verdict.pass{background:rgba(74,222,128,.12);color:var(--good)}
+.verdict.fail{background:var(--warnbg);color:var(--warn)}
+.missed{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}
+.missed span{background:var(--badbg);color:var(--bad);border-radius:6px;padding:4px 10px;font-family:Consolas,"Leelawadee UI",monospace;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:500}
+.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+textarea{width:100%;height:200px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:12px;font:15px Consolas,"Leelawadee UI",monospace;resize:vertical}
+.sub{color:var(--mute);font-size:13px;margin:4px 0}
+@media(max-width:700px){.stats{grid-template-columns:repeat(3,1fr)}#text{font-size:19px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">Auto<span>Type</span><span class="best" id="best"></span></div>
+    <div class="lang" id="langSeg">
+      <button data-l="en">🇬🇧 English</button>
+      <button data-l="th">🇹🇭 ภาษาไทย</button>
+    </div>
+    <div class="controls" style="margin:0">
+      <button id="histBtn">History</button>
+      <button id="kbBtn">Hide keyboard</button>
+    </div>
+  </header>
+
+  <div class="tabs" id="tabs">
+    <button data-t="practice">⌨️ ฝึกพิมพ์</button>
+    <button data-t="beginner">🌱 ผู้เริ่มต้น</button>
+  </div>
+
+  <div class="controls" id="practiceControls">
+    <select id="source"></select>
+    <span class="lbl" id="timeLbl">Time</span>
+    <div class="seg" id="modeSeg">
+      <button data-m="60">1 min</button><button data-m="120">2 min</button><button data-m="300">5 min</button><button data-m="0">Full text</button>
+    </div>
+    <label class="toggle"><input type="checkbox" class="strictBox"> <span class="strictLbl">Stop on error</span></label>
+    <button id="customBtn">Custom text</button>
+    <button id="labBtn" title="Load the latest data/articles.json from English Reading Lab">Load articles.json</button>
+    <input type="file" id="labFile" accept=".json,application/json" hidden>
+    <button class="primary" id="restart">Restart (Tab)</button>
+  </div>
+
+  <div id="lessonPanel">
+    <p class="lessonHelp">เริ่มจากบทที่ 1 แล้วไล่ไปทีละบท พิมพ์ให้ความแม่นตั้งแต่ 95% ขึ้นไปเพื่อปลดล็อกบทถัดไป · ปุ่มที่ขอบเหลืองบนแป้นพิมพ์คือปุ่มใหม่ของบทนี้ · วางนิ้วชี้ซ้ายที่ <b>ด</b> และนิ้วชี้ขวาที่ <b>◌่</b> (ปุ่มที่มีขีดนูน)</p>
+    <div class="lessons" id="lessons"></div>
+    <div class="controls" style="margin:10px 0 0">
+      <label class="toggle"><input type="checkbox" class="strictBox"> <span>หยุดเมื่อพิมพ์ผิด</span></label>
+      <button class="primary" id="restart2">เริ่มบทนี้ใหม่ (Tab)</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="k" id="spdK">WPM</div><div class="v" id="wpmV">0</div></div>
+    <div class="stat"><div class="k" id="accK">Accuracy</div><div class="v acc" id="accV">100%</div></div>
+    <div class="stat"><div class="k" id="errK">Errors</div><div class="v" id="errV">0</div></div>
+    <div class="stat"><div class="k" id="timeK">Time</div><div class="v" id="timeV">1:00</div></div>
+    <div class="stat"><div class="k" id="chK">Characters</div><div class="v" id="chV">0</div></div>
+  </div>
+
+  <div class="stage">
+    <div class="title" id="title"></div>
+    <div id="text"></div>
+    <div class="progress"><div id="prog"></div></div>
+    <div class="hint">
+      <span id="nextHint"></span>
+      <span id="keysHelp"></span>
+    </div>
+    <div class="warnline" id="warnline"></div>
+  </div>
+
+  <div class="kb" id="kb"></div>
+  <div class="legend" id="legend"></div>
+</div>
+
+<!-- Results -->
+<div class="modal" id="resModal"><div class="card">
+  <h2 id="resTitle">Result</h2>
+  <div class="verdict" id="verdict"></div>
+  <div class="big">
+    <div class="stat"><div class="k" id="r1K">WPM</div><div class="v" id="r1">0</div></div>
+    <div class="stat"><div class="k" id="r2K">Accuracy</div><div class="v acc" id="r2">0%</div></div>
+    <div class="stat"><div class="k" id="r3K">Raw WPM</div><div class="v" id="r3">0</div></div>
+  </div>
+  <div class="sub" id="rDetail"></div>
+  <div class="sub" style="margin-top:12px" id="rMissLbl">Keys you missed most:</div>
+  <div class="missed" id="rMiss"></div>
+  <div class="actions">
+    <button id="drillBtn">Practice missed keys</button>
+    <button id="againBtn">Same text again</button>
+    <button class="primary" id="newBtn">New text (Enter)</button>
+    <button class="primary" id="nextLessonBtn" style="display:none">บทถัดไป (Enter)</button>
+  </div>
+</div></div>
+
+<!-- History -->
+<div class="modal" id="histModal"><div class="card">
+  <h2 id="histTitle">History (last 30)</h2>
+  <div id="histBody"></div>
+  <div class="actions"><button id="clearHist">Clear history</button><button class="primary" data-close>Close</button></div>
+</div></div>
+
+<!-- Custom -->
+<div class="modal" id="customModal"><div class="card">
+  <h2 id="customTitle">Custom text</h2>
+  <div class="sub" id="customSub"></div>
+  <textarea id="customTa"></textarea>
+  <div class="actions"><button data-close>Cancel</button><button class="primary" id="customSave">Use this text</button></div>
+</div></div>
+
+<script src="articles.js"></script>
+<script src="articles_th.js"></script>
+<script>
+/* =================== DATA =================== */
+const PASSAGES=[
+ {t:"The Dog and the Wolf (retold)",l:"Easy",x:"A thin, hungry wolf met a well-fed dog one night. The wolf asked how he stayed so strong and healthy. The dog said that his master gave him food every day, and all he had to do was guard the house. The wolf thought this sounded like a fine life. As they walked together, he noticed a mark around the dog's neck. The dog explained that he was tied with a chain during the day. The wolf stopped at once. He decided that an empty stomach was better than a full one without freedom, and he ran back into the forest."},
+ {t:"The Fox and the Grapes (retold)",l:"Easy",x:"On a hot summer afternoon, a fox walked through an orchard and saw a bunch of ripe grapes hanging from a high branch. He was very thirsty, so he jumped to reach them, but he missed. He stepped back, ran, and jumped again, and again he failed. After many tries he sat down, tired and angry. Then he lifted his nose and said, \"Those grapes are probably sour anyway.\" People often pretend that they never wanted the things they cannot have."},
+ {t:"A Simple Morning",l:"Easy",x:"I wake up at six o'clock every morning. First, I open the window and drink a glass of water. Then I take a quick shower and make a cup of coffee. I like to read the news for ten minutes while I eat breakfast. At seven, I leave home and drive to work. The roads are quiet at that time, so the trip is easy. When I arrive, I check my email and plan the most important tasks for the day."},
+ {t:"Safety on the Factory Floor",l:"Medium",x:"Safety on the factory floor starts with small habits. Before starting a machine, check that every guard is in place and that the area around it is clear. Wear the right protective equipment, including gloves, safety glasses, and hearing protection. Never reach into a moving part to remove a jam; stop the machine, lock it out, and then clear the problem. Report near misses quickly, because each one is a warning that something could go wrong next time. A safe team is a productive team."},
+ {t:"How Corrugated Board Is Made",l:"Medium",x:"Corrugated board is made from layers of paper. The medium is heated and pressed between fluted rolls to form waves, which are called flutes. Starch glue is applied to the tips of the flutes, and a flat liner is pressed onto them to create single-face board. Another liner is added at the double backer, where hot plates dry the glue. The finished board is then slit and cut into sheets of the correct size. The speed of the line depends on the paper grade, the flute type, and the order length."},
+ {t:"A Business Email",l:"Medium",x:"Dear Mr. Kumar, thank you for your quick reply. I have reviewed the samples you sent last week, and our quality team is satisfied with the results. However, we would like to discuss the delivery schedule for next month. Could we arrange a short video call on Thursday afternoon? Please let me know which time suits you best. I look forward to working with you on this project. Best regards, Chumpol"},
+ {t:"Pangrams (every letter)",l:"Hard",x:"The quick brown fox jumps over the lazy dog. Sphinx of black quartz, judge my vow. How vexingly quick daft zebras jump! The five boxing wizards jump quickly. Jackdaws love my big sphinx of quartz. Waltz, bad nymph, for quick jigs vex. Amazingly few discotheques provide jukeboxes."},
+ {t:"Numbers and Symbols",l:"Hard",x:"Order #4521 was shipped on 12/07/2026 at 08:45. The total was $1,368.90 (including 7% VAT). Please call +66-2-555-0198 or email sales@example.com before 5:30 p.m. The ratio is 3:2, the size is 120 x 80 cm, and the weight is 15.5 kg; output was up 18% vs. last month! Use [A-Z] and {0-9} only; a+b=c, x*y=z."}
+];
+const WORDS="the be to of and a in that have it for not on with he as you do at this but his by from they we say her she or an will my one all would there their what so up out if about who get which go me when make can like time no just him know take people into year your good some could them see other than then now look only come its over think also back after use two how our work first well way even new want because any these give day most us great between need large under never same another found still learn should world high every near add food own below country plant last school father keep tree start city earth eyes light thought head story saw left few while along might close something seem next hard open example begin life always those both paper together group often run important until children side feet car mile night walk white sea began grow took river four carry state once book hear stop without second later miss idea enough eat face watch far real almost let above girl sometimes mountain cut young talk soon list song being leave family machine quality safety order speed board paper report check level".split(" ");
+const HOME="a as ask add all fall hall lass glad flag dash gash half sash shall flask salad alas has had lad sad dad gas fad lag ash slag lads flags halls asks adds falls".split(" ");
+const TOP="we wet pet pot top toy try tie pie quit quote route write tower power pretty type your out put tip ripe rope pour wire tire pity to two tree rot riot equip pewter typewriter query report yeti".split(" ");
+const TH_WORDS="ผม คุณ เขา เรา ที่ และ ใน ของ ไม่ มี เป็น ได้ จะ ให้ ว่า กับ แล้ว ก็ มา ไป อยู่ ทำ คน วัน ปี งาน บ้าน เมือง ประเทศ เวลา ความ การ ใหม่ ดี มาก น้อย ใหญ่ เล็ก ทุก หลาย บาง ต้อง ควร อาจ เคย ยัง กำลัง เพราะ ถ้า แต่ หรือ เมื่อ จาก ถึง ด้วย โดย เพื่อ ตาม ระหว่าง หลัง ก่อน ข้าง บน ล่าง น้ำ ไฟ ลม ดิน ข้าว อาหาร โรงงาน เครื่อง กระดาษ ม้วน ผลิต คุณภาพ ความปลอดภัย พนักงาน หัวหน้า ประชุม รายงาน แผน เป้าหมาย ลูกค้า สินค้า ส่ง รับ ซื้อ ขาย ราคา เงิน ตลาด ธุรกิจ บริษัท เรียน รู้ เข้าใจ คิด พูด อ่าน เขียน ฟัง ดู เห็น รัก ชอบ อยาก สุข สนุก เหนื่อย พัก นอน ตื่น เช้า เย็น กลางคืน วันนี้ พรุ่งนี้ เมื่อวาน สัปดาห์ เดือน ครอบครัว พ่อ แม่ ลูก เพื่อน ภาษา ไทย อังกฤษ โลก ธรรมชาติ ต้นไม้ ทะเล ภูเขา ฝน หนาว ร้อน รถ ถนน ทาง ไกล ใกล้ เร็ว ช้า ง่าย ยาก จริง สำคัญ ปัญหา แก้ไข พัฒนา ปรับปรุง ตรวจสอบ ซ่อม บำรุง เปลี่ยน เริ่ม จบ สำเร็จ ขอบคุณ ขอโทษ สวัสดี ช่วย ฝึก พิมพ์ แป้น นิ้ว มือ ซ้าย ขวา".split(" ");
+
+/* Thai beginner lessons (Kedmanee). keys = new keys in this lesson. items = tokens to draw from */
+const LESSONS=[
+ {t:"แป้นเหย้า มือซ้าย",keys:"ฟหกด",n:40,items:["ฟฟ","หห","กก","ดด","ฟห","หก","กด","ดก","กห","หฟ","ฟก","ดฟ","ฟหกด","ดกหฟ","กดก","หกห","ฟดฟ","ดหด"]},
+ {t:"แป้นเหย้า มือขวา",keys:"่าสว",n:40,items:["าา","สส","วว","สา","วา","สาว","าส","วส","ส่า","ว่า","สว","าว","สาสา","วาว","สวส","ว่าว"]},
+ {t:"แป้นเหย้าทั้งแถว",keys:"ฟหกด่าสว",n:30,items:["กา","หา","ว่า","ด่า","ห่า","ดาว","สาว","กาว","ว่าว","หาด","สาด","ฟาด","กวาด","หวาด","กาก","สาก","หาก","ดาด"]},
+ {t:"นิ้วชี้ยื่น และ ง",keys:"เ้ง",n:30,items:["เกา","เดา","เสา","เหา","เก่า","ก้าว","ห้า","ว้าว","สาง","กาง","วาง","หาง","ส่ง","ห่วง","ก้าง","ง่วง","ห้าง","เงา","เห้ง","ฟ้า","ด้วง","กวาง"]},
+ {t:"แถวบน มือซ้าย",keys:"ๆไำพะ",n:30,items:["ไก่","ไห","ได้","ไว","ไฟ","ไส","ไหว","ไหว้","กำ","ดำ","พา","พวง","เกาะ","เพาะ","เหาะ","เสาะ","กะ","ไวๆ","ดำๆ","ไกว","สะดวก","พ่วง","ไฟฟ้า","พาดำ"]},
+ {t:"แถวบน มือขวา",keys:"ัีรนยบล",n:30,items:["นี่","ดี","รัก","กัน","วัน","นาน","บ้าน","ลาว","ยาว","ร้าน","บาน","นัด","ลัด","รับ","หลับ","น้ำ","สบาย","ไร","ไล่","เรา","เนย","เลย","เบา","ยาย","ราว","บัว","ลีลา","ยัง","เรียน","รีบ","ระบาย","ร่วง","ลวก","นักเรียน","สีเดียว"]},
+ {t:"แถวล่าง มือซ้าย",keys:"ผปแอิ",n:30,items:["ปลา","แก","อา","อาย","ปิด","ผิด","ผัก","แปด","แดด","แผล","อีก","ไป","อ่าน","ป้า","ผ้า","บิน","กิน","ดิน","สิบ","แอบ","ปาก","ผล","แพ","แบบ","ปี","ผี","แสง","อร่อย","สอบ","ปลอด","ผิว","แผน","แปลก"]},
+ {t:"แถวล่าง มือขวา",keys:"ืทมใฝ",n:30,items:["มือ","ทำ","ใน","ใส่","ใบ","ฝน","ฝัน","ทาง","มี","มา","ท่า","ทีม","มืด","ลืม","ยืม","ยืน","ทะเล","สาม","ทราย","ทาน","เทียน","ฝาก","ใหม่","ใด","ใส","ไม้","มาก","เมือง","ทำงาน","ใบไม้","ฝีมือ","ท้องฟ้า"]},
+ {t:"แถวตัวเลข",keys:"ๅ/-ภถุึคตจขช",n:30,items:["ถึง","ข้าว","จาน","ช้าง","ตา","คน","ขับ","จับ","ชอบ","ตก","คิด","ถาม","ภาพ","ลึก","สุข","จุด","ตึก","ขึ้น","ชุด","ถุง","ต้นไม้","ชีวิต","ความ","จริง","ตลาด","ขนม","คิดถึง","ช่วย","ภายใน","ถนน","ข้อ-ต่อ","ตา/ปาก","ๅ"]},
+ {t:"Shift มือซ้าย (กด Shift ขวา)",keys:"ฎฑธฤฆฏโฌฉฮ",n:30,items:["โรงเรียน","เธอ","ธง","ฉัน","ฮา","โชค","โลก","ฆ่า","ฉลาด","กฎ","ปฏิบัติ","โดย","โทร","ธรรมชาติ","ธนาคาร","เฉย","ฉบับ","โอกาส","โปร่ง","อธิบาย","โครงการ","ธุรกิจ","เฉลี่ย","โอ้","กฎหมาย","ฤทัย","ฌาน","ฮ่องกง"]},
+ {t:"Shift มือขวา (กด Shift ซ้าย)",keys:"ู็๋๊ณญฐษศซ์ฯ",n:30,items:["คุณ","ภาษา","ศึกษา","พิเศษ","ซื้อ","ใหญ่","ญาติ","ฐาน","เณร","โต๊ะ","ก็","เป็น","เห็น","เล็ก","จ๋า","บริษัท","ประเทศ","ศาล","ซ้าย","ความรู้","ครู","ดู","หนู","ธรรมดา","ผู้","ณ","เด็ก","เก็บ","สิ่งแวดล้อม","คอมพิวเตอร์","อาจารย์","สัตว์","กรุงเทพฯ"]},
+ {t:"ประโยคสั้น",keys:"",n:6,sentence:true,items:["วันนี้อากาศดีมาก","ผมชอบดื่มกาแฟตอนเช้า","ความปลอดภัยต้องมาก่อนเสมอ","เราจะประชุมกันตอนบ่ายสองโมง","กรุณาตรวจสอบคุณภาพสินค้าก่อนส่ง","การฝึกพิมพ์ทุกวันช่วยให้เร็วขึ้น","เครื่องลูกฟูกเดินเครื่องได้ดีวันนี้","ขอบคุณที่ช่วยกันทำงานอย่างตั้งใจ","อย่าลืมใส่อุปกรณ์ป้องกันทุกครั้ง","พรุ่งนี้เช้าจะมีลูกค้ามาเยี่ยมโรงงาน","ทีมของเราทำยอดผลิตได้ตามเป้า","ฝนตกหนักทำให้รถติดมาก"]}
+];
+
+/* Keyboard: [code, finger, width, en, enShift, th, thShift]  (Thai = Kedmanee) */
+const KB=[
+ [["Backquote",0,1,"`","~","_","%"],["Digit1",0,1,"1","!","ๅ","+"],["Digit2",1,1,"2","@","/","๑"],["Digit3",2,1,"3","#","-","๒"],["Digit4",3,1,"4","$","ภ","๓"],["Digit5",3,1,"5","%","ถ","๔"],["Digit6",4,1,"6","^","ุ","ู"],["Digit7",4,1,"7","&","ึ","฿"],["Digit8",5,1,"8","*","ค","๕"],["Digit9",6,1,"9","(","ต","๖"],["Digit0",7,1,"0",")","จ","๗"],["Minus",7,1,"-","_","ข","๘"],["Equal",7,1,"=","+","ช","๙"],["Backspace",7,2]],
+ [["Tab",0,1.5],["KeyQ",0,1,"q","Q","ๆ","๐"],["KeyW",1,1,"w","W","ไ","\""],["KeyE",2,1,"e","E","ำ","ฎ"],["KeyR",3,1,"r","R","พ","ฑ"],["KeyT",3,1,"t","T","ะ","ธ"],["KeyY",4,1,"y","Y","ั","ํ"],["KeyU",4,1,"u","U","ี","๊"],["KeyI",5,1,"i","I","ร","ณ"],["KeyO",6,1,"o","O","น","ฯ"],["KeyP",7,1,"p","P","ย","ญ"],["BracketLeft",7,1,"[","{","บ","ฐ"],["BracketRight",7,1,"]","}","ล",","],["Backslash",7,1.5,"\\","|","ฃ","ฅ"]],
+ [["CapsLock",0,1.8],["KeyA",0,1,"a","A","ฟ","ฤ"],["KeyS",1,1,"s","S","ห","ฆ"],["KeyD",2,1,"d","D","ก","ฏ"],["KeyF",3,1,"f","F","ด","โ"],["KeyG",3,1,"g","G","เ","ฌ"],["KeyH",4,1,"h","H","้","็"],["KeyJ",4,1,"j","J","่","๋"],["KeyK",5,1,"k","K","า","ษ"],["KeyL",6,1,"l","L","ส","ศ"],["Semicolon",7,1,";",":","ว","ซ"],["Quote",7,1,"'","\"","ง","."],["Enter",7,2.25]],
+ [["ShiftLeft",0,2.4],["KeyZ",0,1,"z","Z","ผ","("],["KeyX",1,1,"x","X","ป",")"],["KeyC",2,1,"c","C","แ","ฉ"],["KeyV",3,1,"v","V","อ","ฮ"],["KeyB",3,1,"b","B","ิ","ฺ"],["KeyN",4,1,"n","N","ื","์"],["KeyM",4,1,"m","M","ท","?"],["Comma",5,1,",","<","ม","ฒ"],["Period",6,1,".",">","ใ","ฬ"],["Slash",7,1,"/","?","ฝ","ฦ"],["ShiftRight",7,2.65]],
+ [["Space",8,7," "," "," "," "]]
+];
+const KEYMAP={};KB.flat().forEach(k=>{if(k[3]!=null)KEYMAP[k[0]]={en:[k[3],k[4]],th:[k[5],k[6]]}});
+const FINGERS={en:["Left pinky","Left ring","Left middle","Left index","Right index","Right middle","Right ring","Right pinky","Thumb"],
+               th:["นิ้วก้อยซ้าย","นิ้วนางซ้าย","นิ้วกลางซ้าย","นิ้วชี้ซ้าย","นิ้วชี้ขวา","นิ้วกลางขวา","นิ้วนางขวา","นิ้วก้อยขวา","นิ้วโป้ง"]};
+const FCOL=["#2c2338","#20293b","#1c3131","#2a311d","#33291c","#33201f","#2c2135","#1f2c3c","#262a31"];
+const COMB=/[ัิ-ฺ็-๎]/;              // Thai marks that sit above/below a letter
+const THAI_DIG="๐๑๒๓๔๕๖๗๘๙";
+
+/* =================== STATE =================== */
+const $=s=>document.querySelector(s);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let lang=store.get("at_lang","en"), tab=store.get("at_tab","practice");
+let mode=store.get("at_mode",60), strict=store.get("at_strict",false);
+let src={en:store.get("at_source_en",store.get("at_source","lab")),th:store.get("at_source_th","th-lab")};
+let custom={en:store.get("at_custom",""),th:store.get("at_custom_th","")};
+let lessonIdx=store.get("at_th_lesson",0), lessonDone=store.get("at_th_done",{});
+let missDrill={en:"",th:""}, S={}, charMap={}, keyEls={}, nextEls=[];
+const T=(en,th)=>lang==="th"?th:en;
+const beginner=()=>lang==="th"&&tab==="beginner";
+const effMode=()=>beginner()?0:mode;
+
+/* =================== TEXT SOURCES =================== */
+const rand=a=>a[Math.floor(Math.random()*a.length)];
+const randWords=(list,n)=>Array.from({length:n},()=>rand(list)).join(" ");
+function numDrill(n){const g=[()=>Math.floor(Math.random()*1000),()=>"$"+(Math.random()*100).toFixed(2),()=>"("+Math.floor(Math.random()*10)+")",()=>"#"+Math.floor(Math.random()*99),()=>Math.floor(Math.random()*12+1)+":"+String(Math.floor(Math.random()*60)).padStart(2,"0"),()=>Math.floor(Math.random()*100)+"%",()=>rand(["a+b","x-y","2*3","8/4","a=b","5^2","x&y","@home","!!","1,250","3.14","~7","_id","a<b","c>d","[x]","{y}","a|b"])];return Array.from({length:n},()=>rand(g)()).join(" ")}
+const TYPE_NAME={news:"News",academic:"Academic",ielts:"IELTS"}, TYPE_TH={news:"ข่าว",academic:"วิชาการ",ielts:"เรียงความ IELTS"};
+function compactLab(a){return (Array.isArray(a)?a:[]).filter(x=>x&&x.paragraphs).map(x=>({id:x.id,d:x.date||"",type:x.type||"",t:x.title||"",p:x.paragraphs.map(p=>p.text).filter(Boolean)}))}
+function labArticles(){
+  const fromJs=Array.isArray(window.ENG_ARTICLES_RAW)?compactLab(window.ENG_ARTICLES_RAW):(Array.isArray(window.ENG_ARTICLES)?window.ENG_ARTICLES:[]);
+  const fromLs=store.get("at_lab",[]);
+  const newest=l=>l.reduce((m,x)=>x.d>m?x.d:m,"");
+  if(newest(fromLs)>newest(fromJs)||(newest(fromLs)===newest(fromJs)&&fromLs.length>fromJs.length))return fromLs;
+  return fromJs;
+}
+function thArticles(){const m=window.ENG_ARTICLES_TH||{};return Object.keys(m).map(id=>({id,d:id.slice(0,10),type:(id.split("-")[3]||""),t:m[id].t,p:m[id].p}))}
+let lastPick={en:null,th:null};
+function pickArticle(all,s,prefix,isTh){
+  if(!all.length)return null;
+  if(s===prefix+"-latest"){const a=[...all].sort((x,y)=>x.d<y.d?1:-1)[0];return fmtArt(a,isTh,a.p.join(" "))}
+  const ty=s.split("-").pop();let pool=all;
+  if(["news","academic","ielts"].includes(ty))pool=all.filter(a=>a.type===ty);
+  if(!pool.length)pool=all;
+  let a=rand(pool);if(pool.length>1)while(a.id===lastPick[lang])a=rand(pool);
+  lastPick[lang]=a.id;
+  if(ty==="para"){const i=Math.floor(Math.random()*a.p.length);return fmtArt(a,isTh,a.p[i],i+1)}
+  return fmtArt(a,isTh,a.p.join(" "));
+}
+function fmtArt(a,isTh,x,para){
+  const t=isTh?("English Lab แปลไทย · "+(TYPE_TH[a.type]||a.type)+" · "+a.d+" — "+a.t+(para?" · ย่อหน้าที่ "+para:""))
+              :("English Lab · "+(TYPE_NAME[a.type]||a.type)+" · "+a.d+" — "+a.t+(para?" · paragraph "+para:""));
+  return {t,x};
+}
+function labInfo(){const l=labArticles();if(!l.length)return "no articles loaded";return l.length+" articles, latest "+l.reduce((m,x)=>x.d>m?x.d:m,"")}
+
+function cleanEn(t){return t.replace(/°C/g," degrees C").replace(/°/g," degrees").replace(/[‘’ʼ]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,"-").replace(/…/g,"...").replace(/[^\x20-\x7E\s]/g,"").replace(/\s+/g," ").trim()}
+const TH_OK=new Set(Object.values(KEYMAP).flatMap(v=>v.th).concat([..."0123456789"]));
+function cleanTh(t){
+  t=t.normalize("NFC").replace(/ํา/g,"ำ")                           // ํ + า -> ำ
+     .replace(/([่-๋])([ัิ-ื็])/g,"$2$1")             // tone mark must come after upper vowel
+     .replace(/[“”]/g,'"').replace(/[–—]/g,"-").replace(/\s+/g," ");
+  return [...t].filter(c=>TH_OK.has(c)).join("").replace(/\s+/g," ").trim();
+}
+function getText(){
+  if(beginner())return lessonText(lessonIdx);
+  const s=src[lang], n=effMode()?300:50;
+  if(lang==="th"){
+    if(s.startsWith("th-lab")){const r=pickArticle(thArticles(),s,"th-lab",true);if(r)return r;return {t:"English Lab แปลไทย",x:"ยังไม่พบบทความแปลไทย กรุณาวางไฟล์ articles_th.js ไว้ในโฟลเดอร์เดียวกับไฟล์นี้"}}
+    if(s==="th-words")return {t:"คำไทยที่ใช้บ่อย",x:randWords(TH_WORDS,n)};
+    if(s==="th-miss")return {t:"ฝึกตัวที่พิมพ์ผิดบ่อย",x:missDrill.th||randWords(TH_WORDS,n)};
+    return {t:"ข้อความของคุณ",x:custom.th||"กดปุ่ม ข้อความของคุณ เพื่อวางข้อความภาษาไทยที่ต้องการฝึก"};
+  }
+  if(s.startsWith("lab")){const r=pickArticle(labArticles(),s,"lab",false);if(r)return r;return {t:"English Lab",x:"No English Lab articles found. Put articles.js next to this file, or click Load articles.json."}}
+  if(s[0]==="p")return {t:PASSAGES[+s.slice(1)].t,x:PASSAGES[+s.slice(1)].x};
+  if(s==="words")return {t:"Common English words",x:randWords(WORDS,n)};
+  if(s==="home")return {t:"Home row drill (a s d f g h j k l)",x:randWords(HOME,n)};
+  if(s==="top")return {t:"Top row drill (q w e r t y u i o p)",x:randWords(TOP,n)};
+  if(s==="num")return {t:"Numbers & symbols drill",x:numDrill(n)};
+  if(s==="miss")return {t:"Missed keys drill",x:missDrill.en||randWords(WORDS,n)};
+  return {t:"Custom text",x:custom.en||"Click Custom text to paste your own text."};
+}
+function lessonText(i){
+  const L=LESSONS[i];let x;
+  if(L.sentence){const pool=[...L.items].sort(()=>Math.random()-.5);x=pool.slice(0,L.n).join(" ")}
+  else x=randWords(L.items,L.n);
+  return {t:"บทที่ "+(i+1)+" · "+L.t+(L.keys?" · ปุ่มใหม่ "+[...L.keys].map(dispCh).join(" "):""),x};
+}
+function buildSource(){
+  const sel=$("#source");let h;
+  if(lang==="th"){
+    const n=thArticles().length;
+    h=`<optgroup label="บทความ English Lab แปลไทย (${n} เรื่อง)"><option value="th-lab">สุ่มบทความ (ทุกประเภท)</option><option value="th-lab-news">สุ่มบทความข่าว</option><option value="th-lab-academic">สุ่มบทความวิชาการ</option><option value="th-lab-ielts">สุ่มเรียงความ IELTS</option><option value="th-lab-para">สุ่มย่อหน้าเดียว (สั้น)</option></optgroup>`;
+    h+='<optgroup label="แบบฝึก"><option value="th-words">คำไทยที่ใช้บ่อย</option><option value="th-miss">ตัวที่พิมพ์ผิดบ่อย (จากรอบล่าสุด)</option></optgroup>';
+    h+='<optgroup label="ข้อความของคุณ"><option value="th-custom">ข้อความของคุณ</option></optgroup>';
+  }else{
+    h=`<optgroup label="English Reading Lab (${labInfo()})"><option value="lab">Random article (all types)</option><option value="lab-news">Random News article</option><option value="lab-academic">Random Academic article</option><option value="lab-ielts">Random IELTS essay</option><option value="lab-para">Random paragraph (short)</option><option value="lab-latest">Latest article</option></optgroup>`;
+    h+='<optgroup label="Stories & texts">'+PASSAGES.map((p,i)=>`<option value="p${i}">${p.t} — ${p.l}</option>`).join("")+"</optgroup>";
+    h+='<optgroup label="Drills"><option value="words">Common words</option><option value="home">Home row</option><option value="top">Top row</option><option value="num">Numbers & symbols</option><option value="miss">Missed keys (from last test)</option></optgroup>';
+    h+='<optgroup label="Your own"><option value="custom">Custom text</option></optgroup>';
+  }
+  sel.innerHTML=h;sel.value=src[lang];if(sel.value!==src[lang]){src[lang]=sel.value;}
+}
+
+/* =================== KEYBOARD =================== */
+const dispCh=c=>c===" "?"เว้นวรรค":(COMB.test(c)?"◌"+c:c);
+function buildKb(){
+  const kb=$("#kb");kb.innerHTML="";charMap={};keyEls={};const U=44,G=6;
+  KB.forEach(r=>{const row=document.createElement("div");row.className="row";
+    r.forEach(([code,f,w,en,enS,th,thS])=>{const el=document.createElement("div");el.className="key f"+f;el.style.width=(w*U+(w-1)*G)+"px";
+      const n=lang==="th"?th:en, s=lang==="th"?thS:enS;
+      if(n==null){el.textContent={Backspace:"⌫",Tab:"Tab",CapsLock:"Caps",Enter:"Enter",ShiftLeft:"Shift",ShiftRight:"Shift"}[code]||code}
+      else if(code==="Space")el.textContent="";
+      else if(lang==="en"&&/^[a-z]$/.test(n))el.textContent=n.toUpperCase();
+      else el.innerHTML=`<small>${esc(s===n?"":(COMB.test(s)?"◌"+s:s))}</small>${esc(COMB.test(n)?"◌"+n:n)}`;
+      if(code==="KeyF"||code==="KeyJ")el.classList.add("bump");
+      row.appendChild(el);keyEls[code]=el;
+      if(n!=null){if(!(n in charMap))charMap[n]={code,f,shift:false};if(s!==n&&!(s in charMap))charMap[s]={code,f,shift:true}}
+    });kb.appendChild(row)});
+  $("#legend").innerHTML=FINGERS[lang].map((n,i)=>`<span><i style="background:${FCOL[i]};border:1px solid #3a4250"></i>${n}</span>`).join("");
+  markNewKeys();
+}
+function markNewKeys(){
+  document.querySelectorAll(".key.newkey").forEach(e=>e.classList.remove("newkey"));
+  if(!beginner())return;
+  [...(LESSONS[lessonIdx].keys||"")].forEach(c=>{const i=charMap[c];if(i)keyEls[i.code].classList.add("newkey")});
+}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function highlightNext(){
+  nextEls.forEach(e=>e.classList.remove("next"));nextEls=[];
+  const ch=S.chars[S.pos];const hint=$("#nextHint");
+  if(ch==null||S.done){hint.textContent=T("Done!","เสร็จแล้ว!");return}
+  const pre=S.started?"":T("Start typing — the timer starts on your first key. ","เริ่มพิมพ์ได้เลย — เวลาจะเริ่มนับเมื่อกดปุ่มแรก · ");
+  const info=charMap[ch];
+  if(!info){hint.innerHTML=pre+T("Next: ","ถัดไป: ")+"<b>"+esc(ch)+"</b>"+(/\d/.test(ch)&&lang==="th"?" · ใช้แป้นตัวเลข (Numpad)":"");return}
+  nextEls.push(keyEls[info.code]);
+  let txt=FINGERS[lang][info.f];
+  if(info.shift){const right=info.f<4;nextEls.push(keyEls[right?"ShiftRight":"ShiftLeft"]);txt+=" + "+T((right?"Right":"Left")+" Shift","Shift "+(right?"ขวา":"ซ้าย"))}
+  nextEls.forEach(e=>e&&e.classList.add("next"));
+  hint.innerHTML=pre+T("Next: ","ถัดไป: ")+"<b>"+esc(ch===" "?T("Space","เว้นวรรค"):dispCh(ch))+"</b> · "+txt;
+}
+function flashKey(code,ok){const el=keyEls[code];if(!el)return;el.classList.add("press");if(!ok)el.classList.add("bad");setTimeout(()=>el.classList.remove("press","bad"),130)}
+
+/* =================== TYPING ENGINE (grapheme clusters) =================== */
+const PEEK_MS=1000;   // show the wrong key you typed (red) for 1 s, then the expected char turns yellow
+function reset(same){
+  clearInterval(S.timer);if(S.peekT)Object.values(S.peekT).forEach(clearTimeout);
+  const g=(same&&S.raw)?S.raw:getText();
+  const chars=Array.from(lang==="th"?cleanTh(g.x):cleanEn(g.x));
+  // group each base char with the marks above/below it, so Thai renders correctly
+  const cl=[],ci=[];
+  chars.forEach((c,i)=>{if(i>0&&COMB.test(c)&&cl.length){cl[cl.length-1].e=i+1}else cl.push({s:i,e:i+1});ci[i]=cl.length-1});
+  S={chars,cl,ci,pos:0,typed:[],started:false,done:false,start:0,timer:null,keys:0,okKeys:0,errors:0,miss:{},title:g.t,raw:g,peekT:{},warned:false};
+  const box=$("#text");box.innerHTML="";const fr=document.createDocumentFragment();
+  cl.forEach(c=>{const s=document.createElement("span");s.textContent=chars.slice(c.s,c.e).join("");c.el=s;fr.appendChild(s)});
+  box.appendChild(fr);box.scrollTop=0;
+  $("#title").textContent=g.t+(effMode()?" · "+(effMode()/60)+" "+T("min","นาที"):T(" · full text"," · พิมพ์จนจบ"));
+  document.body.classList.remove("typing");$("#warnline").style.display="none";
+  paintC(0);updateStats();highlightNext();$("#prog").style.width="0";
+  $("#timeV").textContent=effMode()?fmt(effMode()):"0:00";
+}
+const eq=(a,b)=>a===b||(lang==="th"&&/\d/.test(b)&&THAI_DIG[+b]===a);
+const clText=k=>S.chars.slice(S.cl[k].s,S.cl[k].e).join("");
+function paintC(k){
+  const c=S.cl[k];if(!c)return;const p=S.pos;let cls="";
+  if(p>=c.e){let ok=true;for(let i=c.s;i<c.e;i++)if(!eq(S.typed[i],S.chars[i]))ok=false;cls=ok?"c":"x"}
+  else if(p>c.s){let ok=true;for(let i=c.s;i<p;i++)if(!eq(S.typed[i],S.chars[i]))ok=false;cls=(ok?"c":"x")+" mid"}
+  else if(p===c.s)cls="cur";
+  if(S.peekT[k])cls+=" peek";else if(c.el.textContent!==clText(k))c.el.textContent=clText(k);
+  c.el.className=cls.trim();
+}
+function repaint(a,b){const set=new Set();for(let i=Math.max(0,a-1);i<=Math.min(S.chars.length-1,b+1);i++)set.add(S.ci[i]);set.forEach(paintC)}
+function peekShow(k,txt){
+  const c=S.cl[k];if(!c)return;clearTimeout(S.peekT[k]);
+  let d=txt.replace(/ /g,"·");if(d&&COMB.test(d[0]))d="◌"+d;
+  c.el.textContent=d;
+  S.peekT[k]=setTimeout(()=>{delete S.peekT[k];paintC(k)},PEEK_MS);paintC(k);
+}
+function unpeek(k){if(S.peekT[k]){clearTimeout(S.peekT[k]);delete S.peekT[k]}paintC(k)}
+function typedIn(k){const c=S.cl[k];return S.typed.slice(c.s,Math.min(S.pos,c.e)).join("")}
+function fmt(sec){sec=Math.max(0,Math.round(sec));return Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0")}
+function elapsed(){return S.started?(performance.now()-S.start)/1000:0}
+function calc(capSec){
+  let correct=0;for(let i=0;i<S.pos;i++)if(eq(S.typed[i],S.chars[i]))correct++;
+  let sec=elapsed();if(capSec)sec=Math.min(sec,capSec);const min=Math.max(sec,1)/60;
+  return {cpm:Math.round(correct/min),wpm:Math.round(correct/5/min),raw:Math.round(S.pos/5/min),acc:S.keys?Math.round(S.okKeys/S.keys*1000)/10:100,correct,sec};
+}
+function updateStats(){
+  const c=calc();
+  $("#wpmV").textContent=S.started?(lang==="th"?c.cpm:c.wpm):0;$("#accV").textContent=c.acc+"%";
+  $("#errV").textContent=S.errors;$("#chV").textContent=S.pos+" / "+S.chars.length;
+  const e=elapsed(),m=effMode();$("#timeV").textContent=m?fmt(m-e):fmt(e);
+  const p=m?Math.min(e/m,1):S.pos/S.chars.length;$("#prog").style.width=(p*100)+"%";
+}
+function scrollText(){const box=$("#text");const k=S.ci[Math.min(S.pos,S.chars.length-1)];const sp=S.cl[k]&&S.cl[k].el;if(!sp)return;const lh=parseFloat(getComputedStyle(box).lineHeight)||42;box.scrollTop=Math.max(0,sp.offsetTop-lh)}
+function startRun(){S.started=true;S.start=performance.now();document.body.classList.add("typing");
+  S.timer=setInterval(()=>{const m=effMode();if(m&&elapsed()>=m){finish();return}updateStats()},200)}
+function finish(){
+  if(S.done)return;S.done=true;clearInterval(S.timer);
+  const m=effMode(),c=calc(m||0);
+  updateStats();highlightNext();
+  const th=lang==="th";
+  $("#r1K").textContent=th?"CPM (ตัว/นาที)":"WPM";$("#r1").textContent=th?c.cpm:c.wpm;
+  $("#r2K").textContent=T("Accuracy","ความแม่น");$("#r2").textContent=c.acc+"%";
+  $("#r3K").textContent=th?"WPM (CPM÷5)":"Raw WPM";$("#r3").textContent=th?c.wpm:c.raw;
+  $("#resTitle").textContent=S.title;
+  $("#rDetail").textContent=th?`เวลา ${fmt(c.sec)} · พิมพ์ ${S.pos} ตัว · ถูก ${c.correct} · ผิด ${S.errors} ครั้ง`:`Time ${fmt(c.sec)} · ${S.pos} characters typed · ${c.correct} correct · ${S.errors} errors`;
+  const miss=Object.entries(S.miss).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  $("#rMissLbl").textContent=T("Keys you missed most:","ตัวที่พิมพ์ผิดบ่อย:");
+  $("#rMiss").innerHTML=miss.length?miss.map(([k,n])=>`<span>${k===" "?T("space","เว้นวรรค"):esc(dispCh(k))} ×${n}</span>`).join(""):`<span style="background:rgba(74,222,128,.12);color:var(--good)">${T("No mistakes — excellent!","ไม่มีผิดเลย เยี่ยมมาก!")}</span>`;
+  S.missKeys=miss.map(m=>m[0]);
+  // beginner verdict
+  const v=$("#verdict");v.style.display="none";$("#nextLessonBtn").style.display="none";
+  const isB=beginner();
+  $("#drillBtn").style.display=(!isB&&miss.length)?"":"none";
+  $("#againBtn").textContent=isB?"ฝึกบทนี้อีกครั้ง":T("Same text again","พิมพ์ข้อความเดิมอีกรอบ");
+  $("#newBtn").textContent=isB?"สุ่มข้อความใหม่ในบทนี้":T("New text (Enter)","ข้อความใหม่ (Enter)");
+  $("#drillBtn").textContent=T("Practice missed keys","ฝึกตัวที่ผิดบ่อย");
+  $("#newBtn").style.display="";
+  if(isB&&S.pos>0){
+    const done=S.pos>=S.chars.length, pass=done&&c.acc>=95;
+    if(pass){const prev=lessonDone[lessonIdx];if(!prev||c.cpm>prev.cpm)lessonDone[lessonIdx]={cpm:c.cpm,acc:c.acc};store.set("at_th_done",lessonDone);buildLessons()}
+    v.className="verdict "+(pass?"pass":"fail");v.style.display="";
+    v.textContent=pass?(lessonIdx<LESSONS.length-1?"✓ ผ่านบทที่ "+(lessonIdx+1)+" แล้ว! ปลดล็อกบทถัดไป":"✓ ผ่านครบทุกบทแล้ว ยินดีด้วย! ไปฝึกต่อที่แท็บ ฝึกพิมพ์ ได้เลย")
+                :"ความแม่น "+c.acc+"% · ต้องได้ 95% ขึ้นไปจึงจะผ่าน ลองช้าลงอีกนิด เน้นแม่นก่อนเร็ว";
+    if(pass&&lessonIdx<LESSONS.length-1){$("#nextLessonBtn").style.display="";$("#newBtn").style.display="none"}
+  }
+  if(S.pos>0){const h=store.get("at_hist",[]);h.unshift({d:new Date().toLocaleString(),lang,spd:th?c.cpm:c.wpm,unit:th?"CPM":"WPM",acc:c.acc,err:S.errors,t:S.title,m:isB?"lesson":(m?(m/60)+" min":"full")});store.set("at_hist",h.slice(0,30));showBest()}
+  $("#resModal").classList.add("show");
+}
+function buildMissDrill(keys){
+  const list=lang==="th"?TH_WORDS:WORDS;
+  const ch=keys.filter(k=>k!==" ").map(k=>lang==="en"?k.toLowerCase():k);
+  let pool=list.filter(w=>ch.some(l=>w.includes(l)));if(pool.length<10)pool=list;
+  const others=lang==="en"?ch.filter(k=>!/[a-z]/.test(k)):[];
+  const out=[];for(let i=0;i<(effMode()?250:45);i++){let w=rand(pool);if(others.length&&Math.random()<.3)w=Math.random()<.5?w+rand(others):rand(others)+w;out.push(w)}
+  return out.join(" ");
+}
+function showBest(){
+  const h=store.get("at_hist",[]).map(x=>({lang:x.lang||"en",spd:x.spd!=null?x.spd:x.wpm})).filter(x=>x.lang===lang);
+  $("#best").textContent=h.length?T("Best: ","สถิติดีที่สุด: ")+Math.max(...h.map(x=>x.spd))+(lang==="th"?" CPM":" WPM"):"";
+}
+
+/* =================== INPUT =================== */
+// Turn a key press into the character for the current language.
+// If Windows is set to the other language, we translate from the physical key (Kedmanee / US layout).
+function resolveKey(e){
+  const k=e.key, map=KEYMAP[e.code];
+  if(e.code&&e.code.startsWith("Numpad"))return k.length===1?k:null;
+  if(lang==="th"){
+    if(k.length===1&&/[฀-๿]/.test(k))return k;
+    if(map){if(/^[a-zA-Z]$/.test(k)&&!S.warned){S.warned=true;const w=$("#warnline");w.textContent="💡 แป้นพิมพ์ Windows ยังเป็นภาษาอังกฤษ ระบบแปลงเป็นตัวไทย (ผังเกษมณี) ให้อัตโนมัติ — ถ้าต้องการสลับจริง กด ~ หรือ Alt+Shift";w.style.display="block"}
+      return map.th[e.shiftKey?1:0]}
+    return k.length===1?k:null;
+  }
+  if(k.length===1&&/^[\x20-\x7E]$/.test(k))return k;
+  if(map){if(!S.warned){S.warned=true;const w=$("#warnline");w.textContent="💡 Windows keyboard is set to Thai — keys are converted to English (US layout) automatically.";w.style.display="block"}
+    return map.en[e.shiftKey?1:0]}
+  return k.length===1?k:null;
+}
+function anyModal(){return document.querySelector(".modal.show")}
+window.addEventListener("keydown",e=>{
+  const m=anyModal();
+  if(m){
+    if(m.id==="customModal"){if(e.key==="Escape")m.classList.remove("show");return}
+    if(e.key==="Escape"||e.key==="Enter"||e.key==="Tab"){e.preventDefault();m.classList.remove("show");
+      if(m.id==="resModal"){if(e.key==="Enter"&&$("#nextLessonBtn").style.display!=="none")goNextLesson();else reset(e.key==="Escape")}}
+    return;
+  }
+  const tag=(document.activeElement||{}).tagName;if(tag==="SELECT"||tag==="TEXTAREA"||tag==="INPUT"){if(e.key!=="Tab")return;document.activeElement.blur()}
+  if(e.key==="Tab"||e.key==="Escape"){e.preventDefault();reset();return}
+  if(S.done||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==="Backspace"){e.preventDefault();if(S.pos>0){S.pos--;S.typed.pop();unpeek(S.ci[S.pos]);repaint(S.pos,S.pos+1);scrollText();highlightNext();updateStats()}return}
+  const ch=resolveKey(e);if(ch==null)return;
+  e.preventDefault();
+  if(!S.started)startRun();
+  const exp=S.chars[S.pos],ok=eq(ch,exp),k=S.ci[S.pos];
+  S.keys++;flashKey(e.code,ok);
+  if(ok)S.okKeys++;else{S.errors++;S.miss[exp]=(S.miss[exp]||0)+1;
+    if(strict){peekShow(k,typedIn(k)+ch);const el=S.cl[k].el;el.classList.add("shake");setTimeout(()=>el.classList.remove("shake"),180);updateStats();return}}
+  S.typed.push(ch);S.pos++;
+  if(!ok||S.peekT[k])peekShow(k,typedIn(k));
+  repaint(S.pos-1,S.pos);scrollText();highlightNext();updateStats();
+  if(S.pos>=S.chars.length)finish();
+});
+
+/* =================== LESSONS UI =================== */
+const unlocked=i=>i===0||!!lessonDone[i-1];
+function buildLessons(){
+  $("#lessons").innerHTML=LESSONS.map((L,i)=>{
+    const d=lessonDone[i],lock=!unlocked(i);
+    const st=d?`✓ ผ่านแล้ว · ${d.cpm} CPM · ${d.acc}%`:(lock?"🔒 ผ่านบทก่อนหน้าก่อน":"ยังไม่ผ่าน");
+    return `<button class="lesson${d?" done":""}${i===lessonIdx?" cur":""}${lock?" locked":""}" data-i="${i}"><div class="n">บทที่ ${i+1}</div><div class="tt">${esc(L.t)}</div><div class="ks">${L.keys?[...L.keys].map(dispCh).map(esc).join(" "):"ประโยค"}</div><div class="st">${st}</div></button>`}).join("");
+  document.querySelectorAll(".lesson").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(!unlocked(i))return;b.blur();setLesson(i)});
+}
+function setLesson(i){lessonIdx=i;store.set("at_th_lesson",i);buildLessons();markNewKeys();reset()}
+function goNextLesson(){$("#resModal").classList.remove("show");if(lessonIdx<LESSONS.length-1)setLesson(lessonIdx+1);else reset()}
+
+/* =================== MODE / LANGUAGE / TAB =================== */
+function setMode(m){mode=m;store.set("at_mode",m);document.querySelectorAll("#modeSeg button").forEach(b=>b.classList.toggle("on",+b.dataset.m===m))}
+function applyUi(){
+  document.body.classList.toggle("th",lang==="th");document.documentElement.lang=lang;
+  document.querySelectorAll("#langSeg button").forEach(b=>b.classList.toggle("on",b.dataset.l===lang));
+  $("#tabs").style.display=lang==="th"?"":"none";
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
+  $("#practiceControls").style.display=beginner()?"none":"";
+  $("#lessonPanel").style.display=beginner()?"block":"none";
+  $("#labBtn").style.display=lang==="en"?"":"none";
+  $("#customBtn").textContent=T("Custom text","ข้อความของคุณ");
+  $("#restart").textContent=T("Restart (Tab)","เริ่มใหม่ (Tab)");
+  $("#timeLbl").textContent=T("Time","เวลา");
+  document.querySelector("#practiceControls .strictLbl").textContent=T("Stop on error","หยุดเมื่อพิมพ์ผิด");
+  const modeLbl={60:T("1 min","1 นาที"),120:T("2 min","2 นาที"),300:T("5 min","5 นาที"),0:T("Full text","จนจบ")};
+  document.querySelectorAll("#modeSeg button").forEach(b=>b.textContent=modeLbl[b.dataset.m]);
+  $("#spdK").textContent=lang==="th"?"CPM (ตัว/นาที)":"WPM";
+  $("#accK").textContent=T("Accuracy","ความแม่น");$("#errK").textContent=T("Errors","ผิด");$("#timeK").textContent=T("Time","เวลา");$("#chK").textContent=T("Characters","ตัวอักษร");
+  $("#histBtn").textContent=T("History","ประวัติ");$("#kbBtn").textContent=kbShown?T("Hide keyboard","ซ่อนแป้นพิมพ์"):T("Show keyboard","แสดงแป้นพิมพ์");
+  $("#keysHelp").innerHTML=T("<kbd>Tab</kbd> / <kbd>Esc</kbd> restart · <kbd>Backspace</kbd> fix mistakes","<kbd>Tab</kbd> / <kbd>Esc</kbd> เริ่มใหม่ · <kbd>Backspace</kbd> ลบแก้");
+  buildSource();buildKb();showBest();if(beginner())buildLessons();
+}
+function setLang(l){lang=l;store.set("at_lang",l);if(l==="en")tab="practice";else tab=store.get("at_tab_th","practice");applyUi();reset()}
+function setTab(t){tab=t;store.set("at_tab_th",t);applyUi();reset()}
+document.querySelectorAll("#langSeg button").forEach(b=>b.onclick=()=>{b.blur();if(b.dataset.l!==lang)setLang(b.dataset.l)});
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{b.blur();if(b.dataset.t!==tab)setTab(b.dataset.t)});
+
+/* =================== CONTROLS =================== */
+document.querySelectorAll("#modeSeg button").forEach(b=>b.onclick=()=>{setMode(+b.dataset.m);b.blur();reset()});
+$("#source").onchange=e=>{src[lang]=e.target.value;store.set("at_source_"+lang,src[lang]);if(/custom/.test(src[lang])&&!custom[lang])openCustom();e.target.blur();reset()};
+document.querySelectorAll(".strictBox").forEach(x=>{x.checked=strict;x.onchange=e=>{strict=e.target.checked;store.set("at_strict",strict);document.querySelectorAll(".strictBox").forEach(y=>y.checked=strict);e.target.blur()}});
+$("#restart").onclick=e=>{e.target.blur();reset()};
+$("#restart2").onclick=e=>{e.target.blur();reset()};
+$("#againBtn").onclick=()=>{$("#resModal").classList.remove("show");reset(!beginner())};
+$("#newBtn").onclick=()=>{$("#resModal").classList.remove("show");reset()};
+$("#nextLessonBtn").onclick=goNextLesson;
+$("#labBtn").onclick=e=>{e.target.blur();$("#labFile").click()};
+$("#labFile").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const l=compactLab(JSON.parse(r.result));if(!l.length)throw new Error("no articles");store.set("at_lab",l);
+    src.en="lab";store.set("at_source_en","lab");buildSource();reset();alert("Loaded "+l.length+" English Lab articles ("+labInfo()+").")}
+    catch(err){alert("Could not read this file. Please choose data/articles.json from English Reading Lab.")}
+    e.target.value=""};
+  r.readAsText(f,"utf-8")};
+$("#drillBtn").onclick=()=>{missDrill[lang]=buildMissDrill(S.missKeys||[]);src[lang]=lang==="th"?"th-miss":"miss";$("#source").value=src[lang];$("#resModal").classList.remove("show");reset()};
+function openCustom(){
+  $("#customTitle").textContent=T("Custom text","ข้อความของคุณ");
+  $("#customSub").textContent=T("Paste any English text. Line breaks and extra spaces become single spaces; curly quotes and long dashes are converted to keyboard characters.","วางข้อความภาษาไทยที่ต้องการฝึก ระบบจะตัดตัวอักษรที่พิมพ์ด้วยแป้นไทยไม่ได้ออก (เช่น ตัวอักษรอังกฤษ) และรวมบรรทัดเป็นบรรทัดเดียว");
+  $("#customTa").placeholder=T("Paste your text here...","วางข้อความที่นี่...");
+  $("#customSave").textContent=T("Use this text","ใช้ข้อความนี้");
+  $("#customTa").value=custom[lang];$("#customModal").classList.add("show");setTimeout(()=>$("#customTa").focus(),50)}
+$("#customBtn").onclick=e=>{e.target.blur();openCustom()};
+$("#customSave").onclick=()=>{const v=lang==="th"?cleanTh($("#customTa").value):cleanEn($("#customTa").value);if(!v)return;custom[lang]=v;store.set(lang==="th"?"at_custom_th":"at_custom",v);
+  src[lang]=lang==="th"?"th-custom":"custom";store.set("at_source_"+lang,src[lang]);$("#source").value=src[lang];$("#customModal").classList.remove("show");reset()};
+$("#histBtn").onclick=e=>{e.target.blur();const h=store.get("at_hist",[]);
+  $("#histTitle").textContent=T("History (last 30)","ประวัติ (30 ครั้งล่าสุด)");
+  $("#histBody").innerHTML=h.length?`<table><tr><th>${T("Date","วันที่")}</th><th>${T("Lang","ภาษา")}</th><th>${T("Text","ข้อความ")}</th><th>${T("Mode","โหมด")}</th><th>${T("Speed","ความเร็ว")}</th><th>${T("Acc","แม่น")}</th><th>${T("Err","ผิด")}</th></tr>`+h.map(r=>`<tr><td>${esc(r.d)}</td><td>${(r.lang||"en")==="th"?"ไทย":"EN"}</td><td>${esc(r.t)}</td><td>${esc(r.m)}</td><td><b>${r.spd!=null?r.spd:r.wpm}</b> ${r.unit||"WPM"}</td><td>${r.acc}%</td><td>${r.err}</td></tr>`).join("")+"</table>":`<div class="sub">${T("No results yet.","ยังไม่มีประวัติ")}</div>`;
+  $("#histModal").classList.add("show")};
+$("#clearHist").onclick=()=>{store.set("at_hist",[]);$("#histBody").innerHTML=`<div class="sub">${T("No results yet.","ยังไม่มีประวัติ")}</div>`;showBest()};
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest(".modal").classList.remove("show"));
+let kbShown=store.get("at_kb",true);
+function applyKb(){$("#kb").style.display=$("#legend").style.display=kbShown?"":"none";$("#kbBtn").textContent=kbShown?T("Hide keyboard","ซ่อนแป้นพิมพ์"):T("Show keyboard","แสดงแป้นพิมพ์")}
+$("#kbBtn").onclick=e=>{e.target.blur();kbShown=!kbShown;store.set("at_kb",kbShown);applyKb()};
+
+if(lang==="th")tab=store.get("at_tab_th","practice");else tab="practice";
+if(!unlocked(lessonIdx))lessonIdx=0;
+setMode(mode);applyUi();applyKb();reset();
+</script>
+</body>
+</html>
